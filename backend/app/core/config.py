@@ -27,6 +27,7 @@ class Settings(BaseSettings):
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ]
+    API_AUTH_TOKEN: Optional[str] = Field(default="", description="Bearer token required for API requests from non-loopback clients")
 
     # LLM Provider Configuration (Ollama)
     LLM_PROVIDER: str = Field(default="ollama", description="Active LLM provider identifier")
@@ -34,6 +35,10 @@ class Settings(BaseSettings):
     OLLAMA_MODEL: str = Field(default="llama3.2", description="Default model name for Ollama")
     OLLAMA_CODING_MODEL: str = Field(default="qwen2.5-coder:latest", description="Local model for coding requests")
     OLLAMA_GENERAL_MODEL: str = Field(default="mistral:latest", description="Local model for general responses")
+    WHISPER_MODEL: str = Field(default="base", description="Faster Whisper model name or local model path")
+    WHISPER_DEVICE: str = Field(default="cpu", description="Faster Whisper inference device")
+    WHISPER_COMPUTE_TYPE: str = Field(default="int8", description="Faster Whisper compute type")
+    WAKE_WORD_MODEL: str = Field(default="tiny", description="Small local Whisper model used for wake-word phrase detection")
 
     # Database Configuration (MongoDB)
     MONGODB_URI: Optional[str] = Field(default="", description="MongoDB connection URI string")

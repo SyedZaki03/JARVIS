@@ -17,7 +17,7 @@ export const VoiceButton: React.FC<VoiceButtonProps> = ({ isListening, onToggle 
           ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.3)]'
           : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-cyan-300 hover:border-cyan-500/40'
       }`}
-      title={isListening ? 'Deactivate Voice Listening' : 'Activate Voice (Whisper STT Engine)'}
+      title={isListening ? 'Deactivate Voice Listening' : 'Activate voice input (local Faster Whisper)'}
     >
       {isListening ? (
         <>

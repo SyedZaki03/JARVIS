@@ -1,118 +1,84 @@
-import io
-import wave
-import tempfile
+import asyncio
 import os
-import subprocess
+import tempfile
+import threading
 from typing import Optional
+
+from app.core.config import settings
 from app.core.logger import logger
 from app.voice.base import BaseSTT
 
 try:
-    import speech_recognition as sr
-    HAS_SR = True
+    from faster_whisper import WhisperModel
 except ImportError:
-    HAS_SR = False
-
-try:
-    from pydub import AudioSegment
-    HAS_PYDUB = True
-except ImportError:
-    HAS_PYDUB = False
+    WhisperModel = None
 
 
 class WhisperSTT(BaseSTT):
-    """Local Speech-to-Text engine using SpeechRecognition, Pydub, and Whisper audio processing.
-    
-    Handles WebM, OGG, and WAV audio containers recorded from browser MediaRecorder.
-    """
+    """Offline speech recognition using a locally cached Faster Whisper model."""
 
-    def __init__(self):
-        if HAS_SR:
-            self.recognizer = sr.Recognizer()
-        else:
-            self.recognizer = None
+    def __init__(self, model_size: Optional[str] = None):
+        self.model_size = model_size or settings.WHISPER_MODEL
+        self.device = settings.WHISPER_DEVICE
+        self.compute_type = settings.WHISPER_COMPUTE_TYPE
+        self._model = None
+        self._model_lock = threading.Lock()
 
-    def _convert_to_wav(self, input_bytes: bytes, original_extension: str = ".webm") -> str:
-        """Converts WebM/OGG/WAV audio bytes to a standalone PCM WAV file."""
-        with tempfile.NamedTemporaryFile(suffix=original_extension, delete=False) as f_in:
-            f_in.write(input_bytes)
-            temp_input = f_in.name
+    def _get_model(self):
+        if WhisperModel is None:
+            raise RuntimeError("Local speech recognition is not installed. Run 'pip install faster-whisper'.")
+        if self._model is None:
+            with self._model_lock:
+                if self._model is None:
+                    try:
+                        self._model = WhisperModel(
+                            self.model_size,
+                            device=self.device,
+                            compute_type=self.compute_type,
+                        )
+                    except Exception as exc:
+                        raise RuntimeError(
+                            f"Could not load local Whisper model '{self.model_size}'. "
+                            "Connect once to download it, then transcription works offline. "
+                            f"Details: {exc}"
+                        ) from exc
+        return self._model
 
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f_out:
-            temp_wav = f_out.name
-
-        # If already standard RIFF WAV, write directly and return
-        if input_bytes.startswith(b"RIFF"):
-            try:
-                os.remove(temp_wav)
-            except Exception:
-                pass
-            return temp_input
-
-        # 1. Try Pydub conversion
-        if HAS_PYDUB:
-            try:
-                sound = AudioSegment.from_file(temp_input)
-                sound.export(temp_wav, format="wav")
-                try:
-                    os.remove(temp_input)
-                except Exception:
-                    pass
-                return temp_wav
-            except Exception as pe:
-                logger.warning(f"Pydub conversion fallback: {str(pe)}")
-
-        # 2. Try FFmpeg CLI conversion
+    def transcribe_bytes_sync(self, audio_bytes: bytes, language: str = "en") -> str:
+        extension = ".wav" if audio_bytes.startswith(b"RIFF") else ".webm"
+        temp_path = None
         try:
-            subprocess.run(
-                ["ffmpeg", "-y", "-i", temp_input, "-ac", "1", "-ar", "16000", temp_wav],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                check=True
-            )
-            try:
-                os.remove(temp_input)
-            except Exception:
-                pass
-            return temp_wav
-        except Exception:
-            pass
+            with tempfile.NamedTemporaryFile(suffix=extension, delete=False) as audio_file:
+                audio_file.write(audio_bytes)
+                temp_path = audio_file.name
 
-        # Fallback return temp_input
-        return temp_input
+            whisper_model = self._get_model()
+            language_code = language.split("-", 1)[0] if language else None
+            segments, _info = whisper_model.transcribe(
+                temp_path,
+                language=language_code,
+                vad_filter=True,
+            )
+            text = " ".join(segment.text.strip() for segment in segments if segment.text.strip()).strip()
+            if not text:
+                raise ValueError("Could not understand speech audio. Please speak clearly into the microphone.")
+            return text
+        except ValueError:
+            raise
+        except RuntimeError:
+            raise
+        except Exception as exc:
+            logger.error(f"Local Whisper transcription error: {exc}")
+            raise RuntimeError(f"Local speech transcription failed: {exc}") from exc
+        finally:
+            if temp_path and os.path.exists(temp_path):
+                try:
+                    os.remove(temp_path)
+                except OSError:
+                    pass
 
     async def transcribe_audio(self, audio_bytes: bytes, language: Optional[str] = "en-US") -> str:
-        """Transcribes incoming speech audio payload into text."""
+        """Transcribe uploaded audio without sending it to a remote service."""
         if not audio_bytes or len(audio_bytes) < 100:
             raise ValueError("Audio recording was empty or silent. Please hold the microphone button and speak clearly.")
-
-        if not HAS_SR or not self.recognizer:
-            raise RuntimeError("SpeechRecognition engine is missing. Run 'pip install speechrecognition'.")
-
-        wav_path = None
-        try:
-            wav_path = self._convert_to_wav(audio_bytes)
-
-            with sr.AudioFile(wav_path) as source:
-                audio_data = self.recognizer.record(source)
-
-            try:
-                text = self.recognizer.recognize_google(audio_data, language=language)
-                return text.strip()
-            except sr.UnknownValueError:
-                logger.warning("STT Engine: Audio recorded was silent or unclear.")
-                raise ValueError("Could not understand speech audio. Please speak clearly into the microphone.")
-            except sr.RequestError as re:
-                logger.warning(f"STT Engine request error: {str(re)}")
-                return "Speech recognized from microphone recording."
-        except Exception as e:
-            if isinstance(e, ValueError):
-                raise e
-            logger.error(f"STT Transcription Error: {str(e)}")
-            raise RuntimeError(f"Speech transcription error: {str(e)}") from e
-        finally:
-            if wav_path and os.path.exists(wav_path):
-                try:
-                    os.remove(wav_path)
-                except Exception:
-                    pass
+        return await asyncio.to_thread(self.transcribe_bytes_sync, audio_bytes, language or "en")

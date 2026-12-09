@@ -1,9 +1,9 @@
-import asyncio
 import threading
-import time
 from abc import ABC, abstractmethod
 from typing import Callable, Optional, List
+from app.core.config import settings
 from app.core.logger import logger
+from app.voice.speech_to_text import WhisperSTT
 
 try:
     import speech_recognition as sr
@@ -50,6 +50,7 @@ class LocalWakeWordDetector(BaseWakeWordEngine):
         self._stop_event = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._callback: Optional[Callable[[str], None]] = None
+        self._transcriber = WhisperSTT(model_size=settings.WAKE_WORD_MODEL)
 
     @property
     def wake_phrases(self) -> List[str]:
@@ -79,7 +80,7 @@ class LocalWakeWordDetector(BaseWakeWordEngine):
                     try:
                         audio = recognizer.listen(source, timeout=2.0, phrase_time_limit=3.0)
                         try:
-                            text = recognizer.recognize_google(audio, language="en-US").lower().strip()
+                            text = self._transcriber.transcribe_bytes_sync(audio.get_wav_data(), "en").lower().strip()
                             logger.debug(f"WakeWord Frame: '{text}'")
 
                             for phrase in self._phrases:
@@ -88,10 +89,12 @@ class LocalWakeWordDetector(BaseWakeWordEngine):
                                     if self._callback:
                                         self._callback(text)
                                     break
-                        except sr.UnknownValueError:
+                        except ValueError:
                             pass
-                        except sr.RequestError:
-                            pass
+                        except Exception as exc:
+                            logger.error(f"Local wake-word transcription failed: {exc}")
+                            self._stop_event.set()
+                            break
                     except sr.WaitTimeoutError:
                         continue
         except Exception as e:

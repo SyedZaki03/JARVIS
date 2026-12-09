@@ -29,3 +29,9 @@ pillow>=10.2.0
 # Utilities
 python-dotenv>=1.0.1
 loguru>=0.7.2
+
+# Offline voice pipeline
+faster-whisper>=1.1.0
+SpeechRecognition>=3.10.0
+PyAudio>=0.2.14; sys_platform == 'win32'
+pyttsx3>=2.90; sys_platform == 'win32'

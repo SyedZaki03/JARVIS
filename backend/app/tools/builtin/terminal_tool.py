@@ -4,8 +4,10 @@ from pydantic import BaseModel, Field
 from app.security.permissions import PermissionLevel, ActionContext
 from app.tools.base import BaseTool, ToolResult
 
-# Command Security Classification Sets
-SAFE_COMMAND_PREFIXES = (
+# Only these complete command strings are allowed to execute without confirmation.
+# Do not broaden this to prefixes: execution uses cmd.exe on Windows, so a suffix
+# may contain another command or a shell control operator.
+SAFE_COMMANDS = (
     "npm --version", "npm -v",
     "node --version", "node -v",
     "python --version", "python -V",
@@ -56,8 +58,9 @@ class RunTerminalCommandTool(BaseTool):
         if any(kw in cmd_strip for kw in DANGEROUS_KEYWORDS):
             return PermissionLevel.DANGEROUS
 
-        # Check safe exact/prefix match
-        if any(cmd_strip.startswith(prefix) for prefix in SAFE_COMMAND_PREFIXES):
+        # The complete string must match. Arguments, chaining, redirection, and
+        # suffixes all fall through to CONFIRM_REQUIRED.
+        if cmd_strip in SAFE_COMMANDS:
             return PermissionLevel.SAFE
 
         # Check confirmation required

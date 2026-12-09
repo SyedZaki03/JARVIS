@@ -12,7 +12,7 @@ class BaseSTT(ABC):
 
 
 class BaseTTS(ABC):
-    """Abstract Base Class for Text-to-Speech engine (Piper)."""
+    """Abstract base class for local text-to-speech engines."""
 
     @abstractmethod
     async def synthesize_speech(self, text: str, voice_id: Optional[str] = None) -> bytes:

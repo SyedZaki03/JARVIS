@@ -7,6 +7,7 @@ from app.db.mongo import db_manager
 from app.api.v1.router import api_router
 from app.api.health import router as root_health_router
 from app.api.chat import router as chat_router
+from app.security.api_access import LocalApiAccessMiddleware
 
 
 from app.system.tray import tray_manager
@@ -52,6 +53,13 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+)
+
+# All API routes remain local-only by default. Remote clients must provide the
+# configured bearer token; CORS is not an authentication mechanism.
+app.add_middleware(
+    LocalApiAccessMiddleware,
+    api_auth_token=settings.API_AUTH_TOKEN or "",
 )
 
 # Mount Health Endpoint at /api/health directly

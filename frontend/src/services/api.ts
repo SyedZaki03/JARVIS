@@ -109,7 +109,7 @@ async function fetchWithTimeout<T>(
     try {
       const data = await response.json();
       return data as T;
-    } catch (parseErr) {
+    } catch {
       throw new ApiError(
         `Invalid JSON payload received from backend server at ${url}`,
         response.status
@@ -256,7 +256,9 @@ export async function transcribeAudio(audioBlob: Blob): Promise<TranscribeRespon
       try {
         const errJson = await response.json();
         if (errJson && errJson.detail) errDetail = errJson.detail;
-      } catch {}
+      } catch {
+        // Keep the HTTP status when the error body is not JSON.
+      }
       return {
         success: false,
         text: '',
@@ -286,7 +288,9 @@ export async function synthesizeSpeech(text: string): Promise<string> {
     try {
       const errJson = await response.json();
       if (errJson && errJson.detail) errDetail = errJson.detail;
-    } catch {}
+    } catch {
+      // Keep the HTTP status when the error body is not JSON.
+    }
     throw new ApiError(errDetail, response.status);
   }
 

@@ -6,12 +6,12 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from app.core.logger import logger
 from app.voice.speech_to_text import WhisperSTT
-from app.voice.text_to_speech import PiperTTS
+from app.voice.text_to_speech import WindowsSapiTTS
 from app.agent.orchestrator import orchestrator
 
 router = APIRouter()
 stt_engine = WhisperSTT()
-tts_engine = PiperTTS()
+tts_engine = WindowsSapiTTS()
 
 
 class TTSSynthesizeRequest(BaseModel):

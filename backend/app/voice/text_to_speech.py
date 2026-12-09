@@ -11,8 +11,8 @@ except ImportError:
     HAS_PYTTSX3 = False
 
 
-class PiperTTS(BaseTTS):
-    """Local Text-to-Speech engine using pyttsx3 SAPI5 and Piper speech synthesis.
+class WindowsSapiTTS(BaseTTS):
+    """Offline Windows Text-to-Speech using pyttsx3 and SAPI5.
     
     Synthesizes audio streams without cloud API dependency.
     """
@@ -62,7 +62,6 @@ class PiperTTS(BaseTTS):
                     os.remove(temp_path)
                 except Exception:
                     pass
-
     async def stream_synthesized_speech(self, text: str) -> AsyncGenerator[bytes, None]:
         """Streams audio chunks in raw WAV bytes format."""
         audio_data = await self.synthesize_speech(text)

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode } from 'react';
 import {
   JarvisState,
   NavTab,
@@ -157,7 +157,7 @@ export const JarvisProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       if (bRes.status === 'fulfilled' && bRes.value.success) {
         setDailyBriefing(bRes.value.briefing);
       }
-    } catch (err) {
+    } catch {
       // Ignore background refresh error
     }
   };
@@ -227,7 +227,7 @@ export const JarvisProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       id: 'log-2',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
       type: 'info',
-      message: 'Voice Pipeline ready (Whisper STT + Piper/SAPI5 TTS).',
+      message: 'Voice ready (local Faster Whisper STT + Windows SAPI TTS).',
     },
   ]);
 
@@ -270,21 +270,27 @@ export const JarvisProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         if (isMounted && taskRes.success && taskRes.task) {
           setActiveTask(taskRes.task);
         }
-      } catch {}
+      } catch {
+        // Active task telemetry is optional.
+      }
 
       try {
         const wwStatus = await getWakeWordStatus();
         if (isMounted && wwStatus.success) {
           setIsWakeWordListening(wwStatus.is_listening);
         }
-      } catch {}
+      } catch {
+        // Wake-word controls may be unavailable on this host.
+      }
 
       try {
         const ksStatus = await getKillSwitchApi();
         if (isMounted) {
           setIsKillSwitchActive(ksStatus.kill_switch_active);
         }
-      } catch {}
+      } catch {
+        // Keep the current kill-switch indicator if the API is unavailable.
+      }
     };
 
     pollFast();
@@ -357,7 +363,7 @@ export const JarvisProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
 
 
-  const addActivityLog = (type: ActivityLogItem['type'], message: string, details?: string) => {
+  const addActivityLog = useCallback((type: ActivityLogItem['type'], message: string, details?: string) => {
     const newLog: ActivityLogItem = {
       id: Date.now().toString(),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
@@ -366,7 +372,7 @@ export const JarvisProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       details,
     };
     setActivityLogs((prev) => [newLog, ...prev.slice(0, 49)]);
-  };
+  }, []);
 
   const playSynthesizedVoice = async (text: string) => {
     try {
@@ -662,7 +668,7 @@ export const JarvisProvider: React.FC<{ children: ReactNode }> = ({ children }) 
           }
 
           setJarvisState('thinking');
-          addActivityLog('info', 'Processing microphone recording with Whisper STT...');
+          addActivityLog('info', 'Transcribing microphone recording with local Faster Whisper...');
 
           try {
             const sttResult = await transcribeAudio(audioBlob);

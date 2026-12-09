@@ -73,7 +73,7 @@ export const AboutView: React.FC = () => {
           </div>
           <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
             <span className="text-slate-500 block text-[10px]">VOICE</span>
-            <span className="text-sky-300 font-bold">Whisper STT / Piper TTS</span>
+            <span className="text-sky-300 font-bold">Faster Whisper STT / Windows SAPI TTS</span>
           </div>
           <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
             <span className="text-slate-500 block text-[10px]">AUTOMATION</span>

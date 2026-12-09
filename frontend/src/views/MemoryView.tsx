@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Brain,
   Search,
@@ -27,7 +27,7 @@ export const MemoryView: React.FC = () => {
   const [newCategory, setNewCategory] = useState<string>('fact');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  const fetchMemories = async () => {
+  const fetchMemories = useCallback(async () => {
     setLoading(true);
     try {
       const catFilter = selectedCategory === 'all' ? undefined : selectedCategory;
@@ -40,11 +40,11 @@ export const MemoryView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedCategory, searchQuery, addActivityLog]);
 
   useEffect(() => {
     fetchMemories();
-  }, [selectedCategory, searchQuery]);
+  }, [fetchMemories]);
 
   const handleAddMemory = async (e: React.FormEvent) => {
     e.preventDefault();

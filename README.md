@@ -33,7 +33,7 @@ JARVIS is designed around an iterative **Plan → Execute → Observe → Re-pla
    Observation & Verification Loop
         │
         ▼
- Final Response Generation (Text UI + Piper Text-to-Speech)
+ Final Response Generation (Text UI + Windows SAPI Text-to-Speech)
 ```
 
 ---
@@ -52,7 +52,7 @@ JARVIS enforces strict boundary isolation across 12 architecture layers:
 | **Security** | Permission policy engine (`SAFE`, `CONFIRM_REQUIRED`, `DANGEROUS`). | `backend/app/security/` |
 | **Memory** | Ephemeral short-term working context and long-term vector/MongoDB memory integration. | `backend/app/memory/` |
 | **Database** | Asynchronous MongoDB connection manager for persistent state and history. | `backend/app/db/` |
-| **Voice** | Pluggable Speech-to-Text (`BaseSTT` - Whisper) and Text-to-Speech (`BaseTTS` - Piper). | `backend/app/voice/` |
+| **Voice** | Offline Speech-to-Text (Faster Whisper) and Windows SAPI Text-to-Speech (`pyttsx3`). | `backend/app/voice/` |
 | **Vision** | Screenshot capture and visual context processing abstraction. | `backend/app/vision/` |
 | **Automation** | Windows GUI automation (`pywinauto`/`pyautogui`) and Web browser automation (`Playwright`). | `backend/app/tools/` |
 | **Logging & Config** | Unified environment parsing via `pydantic-settings` and structured log management. | `backend/app/core/` |
@@ -76,7 +76,7 @@ JARVIS **never** runs dangerous computer actions silently. Actions are categoriz
 - **AI & LLM**: Ollama (`llama3.2` / `qwen2.5` local models by default)
 - **Database**: MongoDB (Async Motor driver)
 - **Automation**: Playwright (Web), `pywinauto` / `pyautogui` (Windows Desktop)
-- **Voice**: Whisper (Speech-to-Text), Piper (Text-to-Speech)
+- **Voice**: Faster Whisper (offline Speech-to-Text), Windows SAPI via `pyttsx3` (offline Text-to-Speech)
 
 ---
 
@@ -95,6 +95,8 @@ JARVIS **never** runs dangerous computer actions silently. Actions are categoriz
 
 JARVIS chat runs through the local Ollama service. Internet is only needed to install Ollama and download models the first time. After that, start Ollama and keep the models on disk; JARVIS can use them while the computer is offline. Browser search and website actions still need a network connection. JARVIS routes coding requests to Qwen 2.5 Coder, general responses to Mistral, and computer actions to the default Llama model. If a specialist model is missing, the dashboard shows that and JARVIS falls back to Llama.
 
+Voice transcription and wake-word phrase detection use Faster Whisper locally. The configured models (`WHISPER_MODEL`, default `base`, and `WAKE_WORD_MODEL`, default `tiny`) are downloaded from Hugging Face the first time they are loaded, so perform that first run while online. The cached models then work offline. Text-to-speech uses Windows SAPI through `pyttsx3`; it does not use Piper. Microphone capture for wake-word listening uses SpeechRecognition/PyAudio locally; audio is not sent to Google.
+
 ```bash
 ollama pull llama3.2
 ollama pull qwen2.5-coder:latest
@@ -103,6 +105,23 @@ ollama list
 ```
 
 Set `OLLAMA_MODEL`, `OLLAMA_CODING_MODEL`, or `OLLAMA_GENERAL_MODEL` in `backend/.env` to names shown by `ollama list` if you use different local models. JARVIS does not download models automatically.
+
+### API network access
+
+The backend binds to `127.0.0.1` by default. API requests from non-loopback clients are denied unless `API_AUTH_TOKEN` is configured in `backend/.env` and sent as `Authorization: Bearer <token>`. The shipped browser UI is intended to run on the same device; remote browser access is not configured. CORS is not authentication. Do not expose the backend through an untrusted proxy or network.
+
+### Checks
+
+```bash
+# Backend unit and API security tests
+cd backend
+python -m unittest discover -s tests -v
+
+# Frontend lint and production build
+cd ../frontend
+npm run lint
+npm run build
+```
 
 ### Backend Setup
 ```bash
