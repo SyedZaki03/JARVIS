@@ -1,143 +1,189 @@
-# JARVIS - Windows Personal AI Assistant
+# JARVIS
 
-JARVIS is a modular, local-first personal AI assistant built for Windows. It combines local Large Language Models (**Ollama**), system automation, web browsing, screen vision, voice synthesis/recognition, and persistent memory into a strict permission-governed architecture.
+JARVIS is a local-first personal assistant for Windows. It uses Ollama for local language models and provides a React dashboard, computer tools, optional voice and vision features, persistent memory, and an approval workflow for actions that can change your system.
 
----
+JARVIS can run its chat and core automation without an internet connection once Ollama models and Faster Whisper models have been downloaded. Web search and browser navigation need a network connection.
 
-## 🎯 Architecture Overview & System Flow
+## Features
 
-JARVIS is designed around an iterative **Plan → Execute → Observe → Re-plan** agent loop:
+- Routes coding requests to Qwen 2.5 Coder, general responses to Mistral, and other requests to the configured default Ollama model.
+- Uses a planner, tool registry, executor, and observer to select and report computer actions.
+- Lists, searches, reads, creates, copies, moves, renames, and deletes files through tools.
+- Supports application control, terminal commands, browser automation, and development workflows.
+- Uses explicit one-time approval tokens for actions that need confirmation. Dangerous actions remain blocked unless enabled in configuration.
+- Provides optional local speech recognition with Faster Whisper and Windows speech synthesis through SAPI/pyttsx3.
+- Captures screenshots and can analyze them with a local Ollama vision model.
+- Stores assistant memory locally in JSON and can use MongoDB for persistent storage.
+- Exposes a FastAPI API to the local React dashboard.
 
-```
- User Input (Text / Voice)
-        │
-        ▼
-   JARVIS Agent (Orchestrator)
-        │
-        ├──▶ Memory & Context Retrieval (MongoDB / Working Memory)
-        ├──▶ Screen & Vision Context (Optional Screenshot Engine)
-        │
-        ▼
-   Planning & Tool Selection (Ollama Local LLM Provider)
-        │
-        ▼
-   Permission Engine Evaluation
-   ├── SAFE              ➔ Auto-executes tool
-   ├── CONFIRM_REQUIRED  ➔ Prompts User via UI for confirmation
-   └── DANGEROUS         ➔ Blocked by policy / Requires explicit override
-        │
-        ▼
-   Tool Execution Layer (Windows Automation, Web Playwright, Shell, Files)
-        │
-        ▼
-   Observation & Verification Loop
-        │
-        ▼
- Final Response Generation (Text UI + Windows SAPI Text-to-Speech)
-```
+## Technology
 
----
+- Frontend: React 18, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide
+- Backend: Python 3.11+, FastAPI, Uvicorn, Pydantic v2
+- Local AI: Ollama; Faster Whisper for speech recognition
+- Optional persistence: MongoDB through Motor, with local JSON fallback
+- Desktop and browser automation: pyautogui, pywinauto on Windows, and Playwright
 
-## 🏗️ Layer Separation
+## Repository layout
 
-JARVIS enforces strict boundary isolation across 12 architecture layers:
+~~~text
+backend/
+  app/
+    agent/       planner, executor, observer, orchestrator
+    api/         FastAPI routes
+    core/        settings and logging
+    db/          MongoDB and local memory stores
+    developer/   workspace and process management
+    llm/         Ollama provider and model routing
+    security/    API access, permissions, audit logging
+    tools/       built-in computer and assistant tools
+    vision/      screenshot analysis
+    voice/       local speech recognition and synthesis
+  tests/
+frontend/
+  src/           React application
+docs/            architecture and coding conventions
+README.md
+~~~
 
-| Layer | Responsibility | Path |
+## Requirements
+
+- Windows 10/11 is the supported desktop automation platform.
+- Python 3.11 or newer.
+- Node.js 20.19 or newer and npm.
+- Ollama installed locally.
+- A microphone is required for wake-word listening. Windows audio support uses PyAudio.
+- MongoDB is optional. Without it, memory and assistant state use local JSON files.
+- A local Ollama vision model such as llava is optional; screenshot analysis falls back to local inspection if the model is unavailable.
+
+## Install
+
+Clone the repository, then configure and install the backend:
+
+~~~powershell
+cd backend
+py -3.11 -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+Copy-Item ..\.env.example .env
+~~~
+
+If PowerShell blocks activation, run the virtual environment interpreter directly (for example, .\venv\Scripts\python.exe -m pip install -r requirements.txt).
+
+Install frontend dependencies from the lock file:
+
+~~~powershell
+cd ..\frontend
+npm ci
+~~~
+
+For Linux/macOS, Python and frontend setup are similar, but Windows desktop automation and SAPI voice output are unavailable. The project is primarily designed for Windows.
+
+For browser automation, install the Playwright browser once after installing the backend dependencies:
+
+~~~powershell
+.envScriptspython.exe -m playwright install chromium
+~~~
+
+## Configure
+
+Edit backend/.env. The root .env.example contains placeholders only.
+
+| Variable | Default | Purpose |
 |---|---|---|
-| **UI** | Modern React dashboard for chat, real-time agent status, and permission approvals. | `frontend/` |
-| **API** | FastAPI REST & WebSockets router layer bridging frontend and backend agent loop. | `backend/app/api/` |
-| **Agent** | Core orchestrator handling state, plan decomposition, observation loops, and re-planning. | `backend/app/agent/` |
-| **LLM Provider** | Pluggable interface (`BaseLLMProvider`) supporting Ollama by default with zero paid API keys. | `backend/app/llm/` |
-| **Tool Registry** | Central tool indexing, schema definitions, and input parameter validation. | `backend/app/tools/` |
-| **Security** | Permission policy engine (`SAFE`, `CONFIRM_REQUIRED`, `DANGEROUS`). | `backend/app/security/` |
-| **Memory** | Ephemeral short-term working context and long-term vector/MongoDB memory integration. | `backend/app/memory/` |
-| **Database** | Asynchronous MongoDB connection manager for persistent state and history. | `backend/app/db/` |
-| **Voice** | Offline Speech-to-Text (Faster Whisper) and Windows SAPI Text-to-Speech (`pyttsx3`). | `backend/app/voice/` |
-| **Vision** | Screenshot capture and visual context processing abstraction. | `backend/app/vision/` |
-| **Automation** | Windows GUI automation (`pywinauto`/`pyautogui`) and Web browser automation (`Playwright`). | `backend/app/tools/` |
-| **Logging & Config** | Unified environment parsing via `pydantic-settings` and structured log management. | `backend/app/core/` |
+| HOST | 127.0.0.1 | Backend bind address. Keep loopback for local use. |
+| PORT | 8000 | Backend port. |
+| CORS_ORIGINS | Local Vite origins | Browser origins allowed by CORS, as a JSON array. |
+| API_AUTH_TOKEN | Empty | Required as a bearer token for non-loopback API clients. |
+| OLLAMA_BASE_URL | http://localhost:11434 | Local Ollama address. |
+| OLLAMA_MODEL | llama3.2 | Default/fallback local model. |
+| OLLAMA_CODING_MODEL | qwen2.5-coder:latest | Model for coding requests. |
+| OLLAMA_GENERAL_MODEL | mistral:latest | Model for general responses. |
+| WHISPER_MODEL | base | Faster Whisper model for uploaded audio. |
+| WAKE_WORD_MODEL | tiny | Smaller Faster Whisper model for wake phrase detection. |
+| WHISPER_DEVICE | cpu | Whisper inference device. |
+| WHISPER_COMPUTE_TYPE | int8 | Whisper compute mode. |
+| MONGODB_URI | Empty | Optional MongoDB connection string. MONGODB_URL is accepted for compatibility. |
+| MONGODB_DATABASE | jarvis_db | MongoDB database name. |
+| ALLOW_DANGEROUS_ACTIONS | false | Keep false to block dangerous tool actions. |
 
----
+Do not commit .env files or credentials. Keep the backend bound to loopback unless remote access is necessary. Remote API access requires API_AUTH_TOKEN; CORS is not authentication. The browser UI does not currently provide a remote token entry flow, so remote clients should call the API directly with a bearer token.
 
-## 🔒 Security & Permission Model
+## Ollama models
 
-JARVIS **never** runs dangerous computer actions silently. Actions are categorized by policy:
+Install and download models while online:
 
-- **`SAFE`**: Read-only queries, status checks, non-destructive file reads, time/system specs. Executed automatically.
-- **`CONFIRM_REQUIRED`**: Modifying user files, opening applications, navigating external websites, or executing system commands. Requires real-time confirmation in the UI.
-- **`DANGEROUS`**: Permanent file deletion (`rmdir /s`, `del /f`), Windows shutdown/restart, installing administrative drivers, or modifying critical system settings. Blocked by default unless administrative override is enabled.
-
----
-
-## 🛠️ Technology Stack
-
-- **Frontend**: React 18, Vite, Tailwind CSS, Framer Motion, Lucide Icons
-- **Backend**: Python 3.11+, FastAPI, Uvicorn, Pydantic v2
-- **AI & LLM**: Ollama (`llama3.2` / `qwen2.5` local models by default)
-- **Database**: MongoDB (Async Motor driver)
-- **Automation**: Playwright (Web), `pywinauto` / `pyautogui` (Windows Desktop)
-- **Voice**: Faster Whisper (offline Speech-to-Text), Windows SAPI via `pyttsx3` (offline Text-to-Speech)
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-1. **Python**: 3.11 or higher
-2. **Node.js**: v18+ and `npm`
-3. **Ollama**: Installed locally from [ollama.com](https://ollama.com)
-   ```bash
-   ollama pull llama3.2
-   ```
-4. **MongoDB**: Installed locally or accessible via URL.
-
-### Running without internet
-
-JARVIS chat runs through the local Ollama service. Internet is only needed to install Ollama and download models the first time. After that, start Ollama and keep the models on disk; JARVIS can use them while the computer is offline. Browser search and website actions still need a network connection. JARVIS routes coding requests to Qwen 2.5 Coder, general responses to Mistral, and computer actions to the default Llama model. If a specialist model is missing, the dashboard shows that and JARVIS falls back to Llama.
-
-Voice transcription and wake-word phrase detection use Faster Whisper locally. The configured models (`WHISPER_MODEL`, default `base`, and `WAKE_WORD_MODEL`, default `tiny`) are downloaded from Hugging Face the first time they are loaded, so perform that first run while online. The cached models then work offline. Text-to-speech uses Windows SAPI through `pyttsx3`; it does not use Piper. Microphone capture for wake-word listening uses SpeechRecognition/PyAudio locally; audio is not sent to Google.
-
-```bash
+~~~powershell
 ollama pull llama3.2
 ollama pull qwen2.5-coder:latest
 ollama pull mistral:latest
 ollama list
-```
+~~~
 
-Set `OLLAMA_MODEL`, `OLLAMA_CODING_MODEL`, or `OLLAMA_GENERAL_MODEL` in `backend/.env` to names shown by `ollama list` if you use different local models. JARVIS does not download models automatically.
+JARVIS does not download language models automatically. The health endpoint reports model availability and routing. If a specialist model is missing, routing falls back to the configured default model. For screenshot analysis, optionally run ollama pull llava.
 
-### API network access
+## Run
 
-The backend binds to `127.0.0.1` by default. API requests from non-loopback clients are denied unless `API_AUTH_TOKEN` is configured in `backend/.env` and sent as `Authorization: Bearer <token>`. The shipped browser UI is intended to run on the same device; remote browser access is not configured. CORS is not authentication. Do not expose the backend through an untrusted proxy or network.
+Start the backend in one terminal:
 
-### Checks
-
-```bash
-# Backend unit and API security tests
+~~~powershell
 cd backend
-python -m unittest discover -s tests -v
+.\venv\Scripts\Activate.ps1
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+~~~
 
-# Frontend lint and production build
-cd ../frontend
-npm run lint
-npm run build
-```
+Start the dashboard in a second terminal:
 
-### Backend Setup
-```bash
-cd backend
-python -m venv venv
-# Windows:
-venv\Scripts\activate
-pip install -r requirements.txt
-cp ../.env.example .env
-uvicorn app.main:app --reload --port 8000
-```
-
-### Frontend Setup
-```bash
+~~~powershell
 cd frontend
-npm install
 npm run dev
-```
-Open `http://localhost:5173` to access the JARVIS interface.
+~~~
+
+Open http://localhost:5173. The API documentation is at http://127.0.0.1:8000/docs, and the local readiness endpoint is http://127.0.0.1:8000/api/v1/health.
+
+## Voice and vision
+
+Faster Whisper processes audio locally. Its model files are downloaded the first time each configured model is loaded; after that, transcription works offline. SpeechRecognition and PyAudio capture microphone audio locally; JARVIS does not send voice audio to Google's recognition service. Windows text-to-speech uses SAPI through pyttsx3. Hardware and OS audio drivers are required for microphone and speech output.
+
+Vision captures screenshots locally and sends the image only to the configured local Ollama model when that model is available. Screenshot files are stored under the runtime screenshots directory; treat captures as private data.
+
+## Security and permissions
+
+- The API binds to loopback by default. Off-device requests require a configured bearer token, including requests forwarded through a proxy.
+- CORS controls browser access and does not authenticate clients.
+- Exact allowlisted terminal queries can run without confirmation. Other terminal commands and arbitrary development/test/linter commands require confirmation.
+- Approval tokens are random, short-lived, single-use, and bound to the pending tool and arguments. A client-supplied confirmation boolean does not authorize an action.
+- Dangerous actions are blocked by default. Keep ALLOW_DANGEROUS_ACTIONS=false unless you understand the impact.
+- The automation kill switch blocks tool execution.
+- Never expose the backend publicly without a carefully configured trusted network and token. Keep credentials in local environment files.
+- Runtime memory, audit data, screenshots, and scratch files are local data and should not be committed.
+
+## Tests and checks
+
+Backend tests use the standard library test runner:
+
+~~~powershell
+cd backend
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
+.\venv\Scripts\python.exe -m compileall -q app tests
+~~~
+
+Frontend checks:
+
+~~~powershell
+cd frontend
+npm ci
+npm run lint
+npx tsc --noEmit -p tsconfig.json
+npm run build
+~~~
+
+## Limitations
+
+- Desktop automation and SAPI voice output target Windows; Linux/macOS support is limited to backend/frontend development and unit tests.
+- First-time model downloads need internet access. Ollama must be installed and running locally for chat and model-based vision.
+- Speech recognition needs Faster Whisper models and compatible microphone/audio drivers.
+- MongoDB is optional; if unavailable, local JSON persistence is used.
+- Browser search and navigation require internet access. Local chat, local inference, and cached voice models work offline.
+- JARVIS is an automation tool that can affect files and applications. Review each approval prompt carefully and keep dangerous actions disabled unless needed.

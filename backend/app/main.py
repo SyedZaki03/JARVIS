@@ -18,14 +18,14 @@ from app.assistant.scheduler import assistant_scheduler
 async def lifespan(app: FastAPI):
     """Application startup and shutdown lifespan events."""
     logger.info(f"Starting {settings.APP_NAME} Backend Engine (ENV: {settings.JARVIS_ENV})")
-    logger.info(f"Ollama Target: {settings.OLLAMA_BASE_URL} (Model: {settings.OLLAMA_MODEL})")
+    logger.info("Configured local Ollama model: %s", settings.OLLAMA_MODEL)
 
     # Start system tray presence & assistant scheduler
     tray_manager.start_tray()
     assistant_scheduler.start()
 
     # Database setup if URI provided
-    if settings.MONGODB_URI:
+    if settings.MONGODB_URI or settings.MONGODB_URL:
         await db_manager.connect()
 
     yield

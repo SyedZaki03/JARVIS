@@ -81,11 +81,9 @@ class LocalWakeWordDetector(BaseWakeWordEngine):
                         audio = recognizer.listen(source, timeout=2.0, phrase_time_limit=3.0)
                         try:
                             text = self._transcriber.transcribe_bytes_sync(audio.get_wav_data(), "en").lower().strip()
-                            logger.debug(f"WakeWord Frame: '{text}'")
-
                             for phrase in self._phrases:
                                 if phrase in text:
-                                    logger.info(f"WAKE WORD DETECTED: '{phrase}' in text '{text}'")
+                                    logger.info("Wake word detected: %s", phrase)
                                     if self._callback:
                                         self._callback(text)
                                     break
