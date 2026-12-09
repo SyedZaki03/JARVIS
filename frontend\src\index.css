@@ -1,0 +1,97 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #070707;
+    color: #F8FAFC;
+    overflow: hidden;
+  }
+}
+
+/* Futuristic JARVIS Cybernetic Grid Pattern */
+.jarvis-grid-bg {
+  background-image: 
+    radial-gradient(ellipse at 52% 38%, rgba(176, 35, 20, 0.14) 0%, transparent 54%),
+    radial-gradient(ellipse at 52% 0%, rgba(224, 151, 36, 0.08) 0%, transparent 46%),
+    linear-gradient(rgba(255, 180, 52, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 180, 52, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+  background-attachment: fixed;
+}
+
+.glass-panel {
+  background: linear-gradient(145deg, rgba(22, 17, 17, 0.92), rgba(9, 10, 12, 0.94));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(239, 174, 63, 0.15);
+  box-shadow: 0 8px 28px -8px rgba(0, 0, 0, 0.8), inset 0 1px rgba(255, 218, 148, 0.035);
+}
+
+.glass-panel-interactive {
+  background: rgba(20, 15, 15, 0.76);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(239, 174, 63, 0.14);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-panel-interactive:hover {
+  background: rgba(34, 19, 17, 0.9);
+  border-color: rgba(232, 67, 44, 0.5);
+  box-shadow: 0 0 25px rgba(232, 67, 44, 0.14);
+  transform: translateY(-1px);
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(11, 15, 25, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(51, 65, 85, 0.6);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 176, 58, 0.7);
+}
+
+/* Iron Man inspired red and gold interface accents. */
+[class~="text-cyan-400"] { color: #f4b942 !important; }
+[class~="text-cyan-300"] { color: #ffd978 !important; }
+[class~="text-cyan-500"] { color: #d89126 !important; }
+[class~="text-blue-400"] { color: #ed5744 !important; }
+[class~="text-blue-300"] { color: #ff8a70 !important; }
+[class~="bg-blue-600"] { background-color: #9f281e !important; }
+[class~="bg-blue-500"] { background-color: #c83929 !important; }
+[class~="border-blue-500/40"] { border-color: rgba(220, 70, 49, 0.42) !important; }
+[class~="hover:border-cyan-500/40"]:hover { border-color: rgba(245, 185, 66, 0.42) !important; }
+[class~="hover:text-cyan-400"]:hover { color: #ffd978 !important; }
+[class~="border-cyan-500/30"] { border-color: rgba(245, 185, 66, 0.3) !important; }
+[class~="border-cyan-500/40"] { border-color: rgba(245, 185, 66, 0.42) !important; }
+[class~="border-cyan-500/50"] { border-color: rgba(245, 185, 66, 0.52) !important; }
+[class~="bg-cyan-500/10"] { background-color: rgba(226, 61, 37, 0.1) !important; }
+[class~="bg-cyan-500/15"] { background-color: rgba(226, 61, 37, 0.14) !important; }
+[class~="bg-cyan-500/20"] { background-color: rgba(226, 61, 37, 0.19) !important; }
+[class~="bg-cyan-500/5"] { background-color: rgba(226, 61, 37, 0.055) !important; }
+[class~="shadow-[0_0_15px_rgba(6,182,212,0.15)]"] { box-shadow: 0 0 18px rgba(226, 61, 37, 0.16) !important; }
+
+.reactor-halo {
+  background: radial-gradient(circle, rgba(252, 173, 54, 0.26), rgba(178, 34, 24, 0.12) 42%, transparent 72%);
+}
+
+.reactor-center {
+  background: radial-gradient(circle at 50% 45%, #fff2c1 0%, #f7bd52 10%, #e66b2e 22%, #8e251f 39%, #160e10 66%, #050607 74%);
+  box-shadow: 0 0 18px rgba(255, 190, 78, 0.8), 0 0 55px rgba(219, 56, 34, 0.44), inset 0 0 18px rgba(255, 230, 167, 0.7);
+}
+
+.reactor-state-glow {
+  box-shadow: 0 0 44px rgba(219, 56, 34, 0.18), inset 0 0 28px rgba(255, 190, 78, 0.035);
+}
+
+.hud-rule {
+  border-color: rgba(245, 185, 66, 0.18) !important;
+}
