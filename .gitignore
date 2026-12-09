@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+venv/
+ENV/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Node / Vite / Frontend
+node_modules/
+frontend/dist/
+frontend/dist-ssr/
+*.local
+
+# IDEs & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Models & Data Caches
+models/
+cache/
+logs/*.log
+storage/
+
+# Local assistant data and scratch files (may contain personal history or captures)
+/backend/data/
+/backend/screenshots/
+/backend/scratch/
+/backend/null
+/data/
+/screenshots/
