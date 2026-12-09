@@ -153,6 +153,7 @@ Vision captures screenshots locally and sends the image only to the configured l
 - The API binds to loopback by default. Off-device requests require a configured bearer token, including requests forwarded through a proxy.
 - CORS controls browser access and does not authenticate clients.
 - Exact allowlisted terminal queries can run without confirmation. Other terminal commands and arbitrary development/test/linter commands require confirmation.
+- Developer API endpoints that start or stop processes use short-lived approval tokens. Workspace startup shows the configured commands and working directory before running them.
 - Approval tokens are random, short-lived, single-use, and bound to the pending tool and arguments. A client-supplied confirmation boolean does not authorize an action.
 - Dangerous actions are blocked by default. Keep ALLOW_DANGEROUS_ACTIONS=false unless you understand the impact.
 - The automation kill switch blocks tool execution.

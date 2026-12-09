@@ -55,7 +55,22 @@ export const WorkspacesPanel: React.FC = () => {
     setIsStarting(true);
     setStartStatus(`Triggering 8-step startup sequence for workspace '${wsName}'...`);
     try {
-      const res = await startWorkspaceOrchestration(wsName);
+      let res = await startWorkspaceOrchestration(wsName);
+      if (res.requires_confirmation && res.permission_request) {
+        const request = res.permission_request;
+        const approved = window.confirm([
+          `Start workspace ${request.name}?`,
+          `Path: ${request.path}`,
+          `Backend command: ${request.backend_command}`,
+          `Frontend command: ${request.frontend_command}`,
+          'These commands will run on this computer.',
+        ].join('\n'));
+        if (!approved) {
+          setStartStatus('Workspace startup cancelled.');
+          return;
+        }
+        res = await startWorkspaceOrchestration(wsName, request.approval_token);
+      }
       if (res.success) {
         setStartStatus(`Workspace '${wsName}' launched successfully! Backend and Frontend processes active.`);
       } else {

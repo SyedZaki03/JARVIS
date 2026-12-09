@@ -4,6 +4,7 @@ from typing import Dict, Any, List, Optional
 from app.core.logger import logger
 from app.developer.workspace_manager import workspace_manager
 from app.developer.process_manager import process_manager
+from app.security.permissions import permission_manager
 
 
 class DevOrchestrator:
@@ -93,6 +94,8 @@ class DevOrchestrator:
         })
 
         # Step 4: Start backend
+        if permission_manager.kill_switch_active:
+            return {"success": False, "message": "Automation kill switch is active; workspace startup was stopped.", "steps": steps_log}
         backend_cmd = ws.get("backend_cmd", "python main.py")
         backend_name = f"{ws['name']} Backend"
         backend_res = process_manager.start_server(
@@ -119,6 +122,9 @@ class DevOrchestrator:
         })
 
         # Step 6: Start frontend
+        if permission_manager.kill_switch_active:
+            process_manager.stop_server(backend_name)
+            return {"success": False, "message": "Automation kill switch activated during startup; the backend process was stopped.", "steps": steps_log}
         frontend_cmd = ws.get("frontend_cmd", "npm run dev")
         frontend_name = f"{ws['name']} Frontend"
         frontend_res = process_manager.start_server(

@@ -402,10 +402,24 @@ export async function selectWorkspace(identifier: string): Promise<{ success: bo
   }, 5000);
 }
 
-export async function startWorkspaceOrchestration(workspaceIdentifier: string): Promise<{ success: boolean; steps: any[]; message: string }> {
-  return fetchWithTimeout<{ success: boolean; steps: any[]; message: string }>('/api/v1/developer/workspace/start', {
+export type WorkspaceStartResponse = {
+  success: boolean;
+  requires_confirmation?: boolean;
+  permission_request?: {
+    name: string;
+    path: string;
+    backend_command: string;
+    frontend_command: string;
+    approval_token: string;
+  };
+  steps?: any[];
+  message: string;
+};
+
+export async function startWorkspaceOrchestration(workspaceIdentifier: string, approvalToken?: string): Promise<WorkspaceStartResponse> {
+  return fetchWithTimeout<WorkspaceStartResponse>('/api/v1/developer/workspace/start', {
     method: 'POST',
-    body: JSON.stringify({ workspace_identifier: workspaceIdentifier }),
+    body: JSON.stringify({ workspace_identifier: workspaceIdentifier, approval_token: approvalToken }),
   }, 10000);
 }
 
